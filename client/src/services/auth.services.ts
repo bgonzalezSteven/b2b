@@ -1,38 +1,31 @@
-//Esta estructura es nueva para mi. Los servicios al igual que es nestJs, manejarán la logica del sistema
-//Asi evitamos sobrecargar los state de pinia de informacion
 import { api } from '@/boot/axios';
-import type { LoginDto, userData } from '@/types/auth';
-// Recordar siempre que se trae una interfaz se tipea la importacion
+import type { LoginDto, LoginResponse, UserData } from '@/types/auth';
 
 export const AuthService = {
-  //Para mantener la logica, diversion y aprende mas  al uso de esto, siempre el HUMOR xd
-  // RECUERDA las funcions de TS son function (interfaz que define lo que recibimos): Promise<interfaz que define el tipo de funcion que es y que devuelve>
-  async login(data: LoginDto): Promise<userData> {
-    const response = await api.post<userData>('/auth/login', data, {
+  async login(data: LoginDto): Promise<UserData> {
+    const response = await api.post<LoginResponse>('/auth/login', data, {
       meta: {
-        successMsg: '¡BIENVENIDO Capitán!',
+        successMsg: '¡Bienvenido!',
       },
     });
-    return response.data;
+    return response.data.user;
   },
-  // Peticiones de este tipo, nos hace la consulta al back y si todo sale bien, devuelve el mensaje a axios y los datos para el store
+
   async logout(): Promise<void> {
     await api.post(
       '/auth/logout',
       {},
       {
         meta: {
-          successMsg: '¡Adiós!',
+          successMsg: 'Sesión cerrada correctamente',
         },
       },
     );
   },
-  async me(): Promise<userData> {
-    const response = await api.get<userData>('/auth/me', {
+
+  async me(): Promise<UserData> {
+    const response = await api.get<UserData>('/auth/me', {
       meta: {
-        // Si el usuario recarga la pagina y no esta logueado
-        // Silenciamos la notifiacion para que no salga nada rojo por ahi
-        //SINO que se va al login pero en 0.5
         skipErrorNotify: true,
       },
     });

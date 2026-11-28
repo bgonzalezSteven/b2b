@@ -1,31 +1,37 @@
-import { Injectable, ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
+import type { Request } from 'express';
 import { Strategy } from 'passport-jwt';
-import { Request } from 'express';
-import { JwtPayload } from '../interfaces/jwt_payload.interfaces';
+import type {
+  JwtPayload,
+  JwtRefreshUser,
+} from '../interfaces/jwt_payload.interfaces';
+import { extractCookieFromRequest } from './cookie-extractor.util';
 
 @Injectable()
 export class JwtRefreshStrategy extends PassportStrategy(
   Strategy,
   'jwt-refresh',
 ) {
-  constructor() {
+  constructor(configService: ConfigService) {
+    const secret = configService.get<string>('JWT_REFRESH_SECRET');
+    if (!secret) {
+      throw new Error('JWT_REFRESH_SECRET is not configured');
+    }
+
     super({
-      jwtFromRequest: (req: Request) => {
-        let token = null;
-        if (req && req.cookies) {
-          token = req.cookies['refreshToken'];
-        }
-        return token;
-      },
-      secretOrKey: process.env.JWT_REFRESH_SECRET!,
+      jwtFromRequest: extractCookieFromRequest('refreshToken'),
+      secretOrKey: secret,
       passReqToCallback: true,
     });
   }
 
-  async validate(req: Request, payload: JwtPayload) {
-    const refreshToken = req.cookies['refreshToken'];
-    if (!refreshToken) throw new ForbiddenException('Refresh token malformado');
+  validate(req: Request, payload: JwtPayload): JwtRefreshUser {
+    const refreshToken = extractCookieFromRequest('refreshToken')(req);
+    if (!refreshToken) {
+      throw new ForbiddenException('Refresh token malformado');
+    }
 
     return { ...payload, refreshToken };
   }

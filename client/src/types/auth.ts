@@ -1,12 +1,45 @@
-//Definimos los tipos de cada dato que recibimos del front
 export interface LoginDto {
   email: string;
   password: string;
 }
-// LO que envi del login y lo que quiero recibir de esa respuesta del backend
-export interface userData {
+
+export interface UserRole {
   id: string;
+  name: string;
+}
+
+export interface TenantMembership {
+  id: string;
+  name: string;
+  maxUsers: number;
+  hasKitchen: boolean;
+  hasInventory: boolean;
+}
+
+export type TenantStatus = 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
+
+export interface UserTenant {
+  id: string;
+  name: string;
+  slug: string;
+  status: TenantStatus;
+  membership: TenantMembership;
+}
+
+export interface UserData {
+  id: string;
+  name: string;
   email: string;
+  isSuperAdmin: boolean;
+  isActived: boolean;
   roleId: string;
-  tenantId: string;
+  tenantId: string | null;
+  role: UserRole;
+  tenant: UserTenant | null;
+}
+
+export interface LoginResponse {
+  user: UserData;
+  message: string;
+  status: number;
 }

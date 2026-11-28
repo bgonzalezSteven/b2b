@@ -24,7 +24,6 @@ export default defineRouter(({ store }) => {
   let isInitialAuthCheckDone = false;
 
   Router.beforeEach(async (to) => {
-    // Ya no necesitamos 'from' ni 'next'
     const authStore = useAuthStore(store);
 
     if (!isInitialAuthCheckDone) {
@@ -32,10 +31,10 @@ export default defineRouter(({ store }) => {
       isInitialAuthCheckDone = true;
     }
 
-    const requiresAuth = to.meta.requiresAuth;
-    const requiresGuest = to.meta.requiresGuest;
+    const requiresAuth = Boolean(to.meta.requiresAuth);
+    const requiresGuest = Boolean(to.meta.requiresGuest);
+    const allowedRoles = to.meta.roles as string[] | undefined;
 
-    // CASO A: Ruta protegida sin sesión -> Redirige al login con retorno pendiente
     if (requiresAuth && !authStore.isAuthenticated) {
       return {
         path: '/auth/login',
@@ -43,12 +42,19 @@ export default defineRouter(({ store }) => {
       };
     }
 
-    // CASO B: Ruta de invitado (login) con sesión activa -> Redirige al Dashboard
     if (requiresGuest && authStore.isAuthenticated) {
       return { path: '/' };
     }
 
-    // Si todo está bien, simplemente no retornamos nada (permite el paso)
+    if (
+      requiresAuth &&
+      allowedRoles &&
+      allowedRoles.length > 0 &&
+      !authStore.isSuperAdmin &&
+      (!authStore.userRole || !allowedRoles.includes(authStore.userRole))
+    ) {
+      return { path: '/' };
+    }
   });
 
   if (import.meta.hot) {

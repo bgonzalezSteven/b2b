@@ -2,40 +2,60 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   Post,
-  Req,
   Res,
   UseGuards,
 } from '@nestjs/common';
+import { AuthGuard } from '@nestjs/passport';
+import type { CookieOptions, Response } from 'express';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/auth.dto';
-import type { Response, Request } from 'express';
-import { AuthGuard } from '@nestjs/passport';
+import type {
+  AuthenticatedUser,
+  JwtRefreshUser,
+} from './interfaces/jwt_payload.interfaces';
+
+const ACCESS_TOKEN_MAX_AGE_MS = 15 * 60 * 1000;
+const REFRESH_TOKEN_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  //Una constante centralizada, en ella controlamos las opciones de las cookies.S
-  private get cookiesOptions() {
+  private get cookieOptions(): CookieOptions {
     return {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict' as const,
+      sameSite: 'strict',
       path: '/',
     };
   }
-  private setCookies(res: Response, accessToken: string, refreshToken: string) {
+
+  private setCookies(
+    res: Response,
+    accessToken: string,
+    refreshToken: string,
+  ): void {
     res.cookie('accessToken', accessToken, {
-      ...this.cookiesOptions,
-      maxAge: 15 * 60 * 1000, //Equivale a 15 minutos
+      ...this.cookieOptions,
+      maxAge: ACCESS_TOKEN_MAX_AGE_MS,
     });
 
     res.cookie('refreshToken', refreshToken, {
-      ...this.cookiesOptions,
-      maxAge: 7 * 24 * 60 * 60 * 1000, //Equivale a 7 días
+      ...this.cookieOptions,
+      maxAge: REFRESH_TOKEN_MAX_AGE_MS,
     });
   }
 
+  private clearCookies(res: Response): void {
+    res.clearCookie('accessToken', this.cookieOptions);
+    res.clearCookie('refreshToken', this.cookieOptions);
+  }
+
+  @HttpCode(HttpStatus.OK)
   @Post('login')
   async login(
     @Body() loginDto: LoginDto,
@@ -43,39 +63,42 @@ export class AuthController {
   ) {
     const { tokens, user } = await this.authService.login(loginDto);
     this.setCookies(res, tokens.accessToken, tokens.refreshToken);
-    return { user, message: 'Acceso concedido', status: 200 };
+    return { user, message: 'Acceso concedido', status: HttpStatus.OK };
   }
 
   @UseGuards(AuthGuard('jwt'))
+  @HttpCode(HttpStatus.OK)
   @Post('logout')
-  async logout(@Req() req: any, @Res({ passthrough: true }) res: Response) {
-    await this.authService.logout(req.user.id);
-    res.clearCookie('accessToken');
-    res.clearCookie('refreshToken');
-    return { message: 'Sesión cerrada correctamente', status: 200 };
+  async logout(
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    await this.authService.logout(user.id);
+    this.clearCookies(res);
+    return { message: 'Sesión cerrada correctamente', status: HttpStatus.OK };
   }
 
   @UseGuards(AuthGuard('jwt-refresh'))
+  @HttpCode(HttpStatus.OK)
   @Post('refresh')
   async refreshToken(
-    @Req() req: any,
+    @CurrentUser() user: JwtRefreshUser,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const userId = req.user.sub; //Es el nombre que lleva dentro de nuestra inerfas strategy
-    const refreshToken = req.user.refreshToken;
-    const tokens = await this.authService.refreshToken(userId, refreshToken);
+    const tokens = await this.authService.refreshToken(
+      user.sub,
+      user.refreshToken,
+    );
     this.setCookies(res, tokens.accessToken, tokens.refreshToken);
     return {
       message: 'Token refreshed successfully',
-      status: 200,
+      status: HttpStatus.OK,
     };
   }
 
   @UseGuards(AuthGuard('jwt'))
   @Get('me')
-  async getMe(@Req() req: any) {
-    // req.user.sub contiene el ID del usuario gracias al payload del Access Token
-    const userId = req.user.id;
-    return this.authService.getMe(userId);
+  async getMe(@CurrentUser() user: AuthenticatedUser) {
+    return this.authService.getMe(user.id);
   }
 }

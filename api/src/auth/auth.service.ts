@@ -1,65 +1,163 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import {
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { LoginDto } from './dto/auth.dto';
 import * as bcrypt from 'bcrypt';
+import { PrismaService } from '../prisma/prisma.service';
+import { LoginDto } from './dto/auth.dto';
+import type {
+  AuthUserResponse,
+  JwtPayload,
+} from './interfaces/jwt_payload.interfaces';
+
+const AUTH_USER_SELECT = {
+  id: true,
+  name: true,
+  email: true,
+  password: true,
+  refreshToken: true,
+  isSuperAdmin: true,
+  isActived: true,
+  roleId: true,
+  tenantId: true,
+  role: {
+    select: {
+      id: true,
+      name: true,
+    },
+  },
+  tenant: {
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      status: true,
+      membership: {
+        select: {
+          id: true,
+          name: true,
+          maxUsers: true,
+          hasKitchen: true,
+          hasInventory: true,
+        },
+      },
+    },
+  },
+} as const;
+
+type SelectedAuthUser = {
+  id: string;
+  name: string;
+  email: string;
+  password: string;
+  refreshToken: string | null;
+  isSuperAdmin: boolean;
+  isActived: boolean;
+  roleId: string;
+  tenantId: string | null;
+  role: {
+    id: string;
+    name: string;
+  };
+  tenant: AuthUserResponse['tenant'];
+};
 
 @Injectable()
 export class AuthService {
   constructor(
-    private prisma: PrismaService,
-    private jwtService: JwtService,
+    private readonly prisma: PrismaService,
+    private readonly jwtService: JwtService,
+    private readonly configService: ConfigService,
   ) {}
-  async getMe(userId: string) {
+
+  private sanitizeUser(user: SelectedAuthUser): AuthUserResponse {
+    return {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      isSuperAdmin: user.isSuperAdmin,
+      isActived: user.isActived,
+      roleId: user.roleId,
+      tenantId: user.tenantId,
+      role: user.role,
+      tenant: user.tenant,
+    };
+  }
+
+  private assertActiveTenant(user: SelectedAuthUser): void {
+    if (!user.isSuperAdmin && user.tenant && user.tenant.status !== 'ACTIVE') {
+      throw new ForbiddenException(
+        'El negocio asociado a esta cuenta no se encuentra activo',
+      );
+    }
+  }
+
+  private async issueAndPersistTokens(
+    user: SelectedAuthUser,
+  ): Promise<{ accessToken: string; refreshToken: string }> {
+    const tokens = await this.generateTokens({
+      sub: user.id,
+      email: user.email,
+      roleId: user.roleId,
+      role: user.role.name,
+      isSuperAdmin: user.isSuperAdmin,
+      tenantId: user.tenantId,
+    });
+
+    await this.updateRefreshToken(user.id, tokens.refreshToken);
+    return tokens;
+  }
+
+  async getMe(userId: string): Promise<AuthUserResponse> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
+      select: AUTH_USER_SELECT,
     });
 
     if (!user || !user.isActived) {
       throw new UnauthorizedException('Usuario no encontrado o inactivo');
     }
 
-    // Desestructuramos para excluir información sensible antes de enviarla al frontend
-    const { password, refreshToken, ...userData } = user;
-    return userData;
+    this.assertActiveTenant(user);
+    return this.sanitizeUser(user);
   }
-  async login(loginDto: LoginDto) {
+
+  async login(loginDto: LoginDto): Promise<{
+    tokens: { accessToken: string; refreshToken: string };
+    user: AuthUserResponse;
+  }> {
     const user = await this.prisma.user.findUnique({
       where: { email: loginDto.email },
+      select: AUTH_USER_SELECT,
     });
 
     if (!user || !user.isActived) {
       throw new UnauthorizedException(
-        'Invalid credentials or account not activated',
+        'Credenciales inválidas o cuenta inactiva',
       );
     }
+
     const isPasswordValid = await bcrypt.compare(
       loginDto.password,
       user.password,
     );
-    console.log(loginDto, 'datos', isPasswordValid, user.password);
     if (!isPasswordValid) {
-      throw new UnauthorizedException('Invalid credentials');
+      throw new UnauthorizedException('Credenciales inválidas');
     }
-    // Una vez validado todo, procedemos a generar el token
-    const tokens = await this.generateTokens(
-      user.id,
-      user.email,
-      user.roleId,
-      user.tenantId,
-    );
 
-    //Almacenamos dentro de la BD el token necesario para actualizar
-    await this.updateRefreshToken(user.id, tokens.refreshToken);
+    this.assertActiveTenant(user);
+    const tokens = await this.issueAndPersistTokens(user);
+
     return {
       tokens,
-      user: {
-        ...user,
-      },
+      user: this.sanitizeUser(user),
     };
   }
 
-  async logout(userId: string) {
+  async logout(userId: string): Promise<void> {
     await this.prisma.user.updateMany({
       where: {
         id: userId,
@@ -73,65 +171,64 @@ export class AuthService {
     });
   }
 
-  async refreshToken(userId: string, refreshToken: string) {
+  async refreshToken(
+    userId: string,
+    refreshToken: string,
+  ): Promise<{ accessToken: string; refreshToken: string }> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
+      select: AUTH_USER_SELECT,
     });
-    if (!user || !user.refreshToken) {
-      throw new UnauthorizedException('Access Denied');
+
+    if (!user || !user.isActived || !user.refreshToken) {
+      throw new UnauthorizedException('Acceso denegado');
     }
+
+    this.assertActiveTenant(user);
 
     const isRefreshTokenValid = await bcrypt.compare(
       refreshToken,
       user.refreshToken,
     );
     if (!isRefreshTokenValid) {
-      throw new UnauthorizedException('Access Denied');
+      throw new UnauthorizedException('Acceso denegado');
     }
 
-    const tokens = await this.generateTokens(
-      user.id,
-      user.email,
-      user.roleId,
-      user.tenantId,
-    );
-    await this.updateRefreshToken(user.id, tokens.refreshToken);
-    return tokens;
+    return this.issueAndPersistTokens(user);
   }
 
-  //Creacion del token
   async generateTokens(
-    userId: string,
-    email: string,
-    roleId: string,
-    tenantId: string | null,
-  ) {
-    const payload = { sub: userId, email, roleId, tenantId };
+    payload: JwtPayload,
+  ): Promise<{ accessToken: string; refreshToken: string }> {
+    const accessSecret = this.configService.get<string>('JWT_ACCESS_SECRET');
+    const refreshSecret = this.configService.get<string>('JWT_REFRESH_SECRET');
+
+    if (!accessSecret || !refreshSecret) {
+      throw new Error('JWT secrets are not configured');
+    }
+
     const [accessToken, refreshToken] = await Promise.all([
       this.jwtService.signAsync(payload, {
-        secret: process.env.JWT_ACCESS_SECRET,
-        expiresIn: '15m', //Token de corta duracion
+        secret: accessSecret,
+        expiresIn: '15m',
       }),
       this.jwtService.signAsync(payload, {
-        secret: process.env.JWT_REFRESH_SECRET,
-        expiresIn: '7d', //Token de larga duracion
+        secret: refreshSecret,
+        expiresIn: '7d',
       }),
     ]);
+
     return { accessToken, refreshToken };
   }
 
-  // Almacenamiento del token de actualizacion en la BD
-  async updateRefreshToken(userId: string, refreshToken: string) {
-    const refreshToken_has = await bcrypt.hash(refreshToken, 10);
+  async updateRefreshToken(
+    userId: string,
+    refreshToken: string,
+  ): Promise<void> {
+    const refreshTokenHash = await bcrypt.hash(refreshToken, 10);
     await this.prisma.user.update({
       where: { id: userId },
-      data: { refreshToken: refreshToken_has },
+      data: { refreshToken: refreshTokenHash },
     });
   }
 }
-
-// Servicio que se encarga de:
-// Crear tokens, refrescar, guardar en bd y verificar que todo este bien en base a ello
-// Unavez te logueas, te crea el token, almacena el fresh en la db
-// Luego t valida el token de refresco, si es valido, te genera un nuevo token y actualiza el token de refresco en la db
-// En caso de desloguearte elimina el token de refresco de la db, para que no pueda ser usado nuevamente

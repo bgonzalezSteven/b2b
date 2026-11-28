@@ -1,43 +1,32 @@
-//Vamos a crear un interceptor general para los negocios
-//para evitar que el tenantId ande vagando por ahi
-// sino que este oculto!
-// Asi evitamos que pueda ser extraido, pero a su vez validamos el uso de para peticiones
 import {
+  CallHandler,
+  ExecutionContext,
   Injectable,
   NestInterceptor,
-  ExecutionContext,
-  CallHandler,
-  ForbiddenException,
 } from '@nestjs/common';
 import { Observable } from 'rxjs';
+import type { AuthenticatedUser } from '../../auth/interfaces/jwt_payload.interfaces';
+import { resolveTenantId } from '../utils/tenant-context.util';
 
+export interface TenantScopedRequest {
+  user?: AuthenticatedUser;
+  tenantId?: string | null;
+  headers: Record<string, string | string[] | undefined>;
+}
+
+/**
+ * Attaches `request.tenantId` from the authenticated user context without
+ * mutating `request.body` or `request.query`, preserving strict DTO validation.
+ */
 @Injectable()
 export class TenantInterceptor implements NestInterceptor {
-  intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
-    const request = context.switchToHttp().getRequest();
-    const user = request.user;
+  intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
+    const request = context.switchToHttp().getRequest<TenantScopedRequest>();
 
-    //Sino hay usuario, es accesso publico
-    if (!user) {
-      return next.handle();
-    }
-    //SI soy yo, opero sobre cualquier tenatId
-    if (user.role === 'role_admin') {
-      return next.handle();
+    if (request.user) {
+      request.tenantId = resolveTenantId(request.user, request.headers, false);
     }
 
-    //Validamos si es un usiario normal o un tenantId, obligandolo a operar sobre su id
-
-    if (user.tenantId) {
-      if (request.body) {
-        request.body.tenantId = user.tenantId;
-      }
-      if (request.query) {
-        request.query.tenantId = user.tenantId;
-      }
-    } else {
-      throw new ForbiddenException('Usuario sin tenant asignado');
-    }
     return next.handle();
   }
 }

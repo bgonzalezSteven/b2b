@@ -1,23 +1,26 @@
 import { defineStore } from 'pinia';
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
 import { AuthService } from '@/services/auth.services';
-import type { LoginDto, userData } from '@/types/auth';
-import { useRouter } from 'vue-router';
+import type { LoginDto, TenantMembership, UserData } from '@/types/auth';
+
+export type MembershipFeature = keyof Pick<TenantMembership, 'hasKitchen' | 'hasInventory'>;
 
 export const useAuthStore = defineStore('auth', () => {
-  //Manejaremos un estilo de vista disinta, mas enfoacado en la logica de TS como si manejaramos un SetupStore
-  //Estructura de los datos del store
-  const user = ref<userData | null>(null);
-  const router = useRouter(); // Accedemos al router para redirigir después del logout
-  //Getters -> Funciones que devuelven valores calculados
-  const isAuthenticated = computed(() => !!user.value);
-  const userRole = computed(() => user.value?.roleId || null);
+  const user = ref<UserData | null>(null);
 
-  //Actions -> Funciones que modifican el estado del store
-  async function login(credentials: LoginDto) {
+  const isAuthenticated = computed(() => !!user.value);
+  const isSuperAdmin = computed(() => Boolean(user.value?.isSuperAdmin));
+  const userRole = computed(() => user.value?.role?.name ?? null);
+  const tenant = computed(() => user.value?.tenant ?? null);
+
+  function hasFeature(feature: MembershipFeature): boolean {
+    if (isSuperAdmin.value) return true;
+    return Boolean(user.value?.tenant?.membership?.[feature]);
+  }
+
+  async function login(credentials: LoginDto): Promise<boolean> {
     try {
-      const userData = await AuthService.login(credentials);
-      user.value = userData;
+      user.value = await AuthService.login(credentials);
       return true;
     } catch {
       user.value = null;
@@ -27,8 +30,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function checkAuth(): Promise<boolean> {
     try {
-      const userData = await AuthService.me();
-      user.value = userData;
+      user.value = await AuthService.me();
       return true;
     } catch {
       user.value = null;
@@ -43,14 +45,16 @@ export const useAuthStore = defineStore('auth', () => {
       console.error('Error during logout:', error);
     } finally {
       user.value = null;
-      await router.replace('/auth/login'); // Redirige al usuario a la página de inicio de sesión después de cerrar sesión
     }
   }
-  //Retornamos los valores y funciones del store como un setup normal de VUE<<<<<<<<<
+
   return {
     user,
     isAuthenticated,
+    isSuperAdmin,
     userRole,
+    tenant,
+    hasFeature,
     login,
     checkAuth,
     logout,

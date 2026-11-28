@@ -1,31 +1,35 @@
 import { Injectable } from '@nestjs/common';
-import { Request } from 'express';
+import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { Strategy } from 'passport-jwt';
-import { JwtPayload } from '../interfaces/jwt_payload.interfaces';
+import type {
+  AuthenticatedUser,
+  JwtPayload,
+} from '../interfaces/jwt_payload.interfaces';
+import { extractCookieFromRequest } from './cookie-extractor.util';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
-  constructor() {
+  constructor(configService: ConfigService) {
+    const secret = configService.get<string>('JWT_ACCESS_SECRET');
+    if (!secret) {
+      throw new Error('JWT_ACCESS_SECRET is not configured');
+    }
+
     super({
-      jwtFromRequest: (req: Request) => {
-        let token = null;
-        if (req && req.cookies) {
-          token = req.cookies['accessToken'] || null;
-        }
-        return token;
-      },
+      jwtFromRequest: extractCookieFromRequest('accessToken'),
       ignoreExpiration: false,
-      secretOrKey: process.env.JWT_ACCESS_SECRET!,
+      secretOrKey: secret,
     });
   }
 
-  // EN observacion el metodo asincrono, haremos pruebas para ver que funcione y envie los datos necesarios si encuentra el token, de lo contrario envia null y no permite el acceso a la ruta protegida
-  async validate(payload: JwtPayload) {
+  validate(payload: JwtPayload): AuthenticatedUser {
     return {
       id: payload.sub,
       email: payload.email,
       roleId: payload.roleId,
+      role: payload.role,
+      isSuperAdmin: payload.isSuperAdmin,
       tenantId: payload.tenantId,
     };
   }

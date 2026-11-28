@@ -3,7 +3,7 @@ meta:
   layout: AuthLayout
   requiresGuest: true
 </route>
-<!--Fraccion de este encabezado maneja la seguridad y uso de cada layout, basicamenre indica a que medula osea pertenece esta pagina-->
+
 <template>
   <q-page class="flex flex-center q-pa-md">
     <q-card
@@ -18,7 +18,7 @@ meta:
       </q-card-section>
 
       <q-card-section class="q-mt-md">
-        <div class="con-form">
+        <form class="con-form" @submit.prevent="handleLogin">
           <vs-input v-model="form.email" block label="Correo electrónico" type="email" label-float>
             <template #message-danger>{{ v$.email.$errors[0]?.$message }}</template>
           </vs-input>
@@ -27,29 +27,32 @@ meta:
           </vs-input>
           <vs-button
             block
-            :loading="active == 1"
-            @click="handleLogin"
+            type="submit"
+            :loading="isSubmitting"
+            :disabled="isSubmitting"
             color="success"
             class="q-mt-lg"
-            >Iniciar sesión</vs-button
           >
-        </div>
+            Iniciar sesión
+          </vs-button>
+        </form>
       </q-card-section>
     </q-card>
   </q-page>
 </template>
 
 <script setup lang="ts">
-import { reactive, computed, ref } from 'vue';
-import { useAuthStore } from '@/stores/auth.store';
+import { computed, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useVuelidate } from '@vuelidate/core';
-import { required, email, helpers } from '@vuelidate/validators';
+import { email, helpers, required } from '@vuelidate/validators';
+import { useAuthStore } from '@/stores/auth.store';
 
 const router = useRouter();
 const route = useRoute();
 const authStore = useAuthStore();
-const active = ref<number>(0);
+const isSubmitting = ref(false);
+
 const form = reactive({
   email: '',
   password: '',
@@ -70,26 +73,20 @@ const v$ = useVuelidate(rules, form);
 const handleLogin = async () => {
   const isValid = await v$.value.$validate();
   if (!isValid) return;
+
+  isSubmitting.value = true;
   try {
-    active.value = 1;
-    // Recuerda.
-    /* Manejamos una arquitectura similar a Nest dentro de Vue, es decir que: usamos un Store y un Service dentro
-    del Store de pinia.
-    Siguiendo esa linea, auth.store solo maneja la reactividad y el estado de la autenticación, mientras que auth.service se encarga de las llamadas a la API y la lógica de negocio relacionada con la autenticación
-   */
     const success = await authStore.login({
       email: form.email,
       password: form.password,
     });
     if (success) {
+      v$.value.$reset();
       const redirectPath = (route.query.redirect as string) || '/';
       await router.push(redirectPath);
     }
-    active.value = 0;
-  } catch (error) {
-    console.error('Error al iniciar sesión:', error);
   } finally {
-    v$.value.$reset();
+    isSubmitting.value = false;
   }
 };
 </script>
