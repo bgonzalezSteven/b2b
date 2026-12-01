@@ -25,13 +25,14 @@ export interface AuthUserResponse {
   name: string;
   email: string;
   isSuperAdmin: boolean;
-  isActived: boolean;
+  isActive: boolean;
   roleId: string;
   tenantId: string | null;
   role: {
     id: string;
     name: string;
   };
+  permissions: string[];
   tenant: {
     id: string;
     name: string;

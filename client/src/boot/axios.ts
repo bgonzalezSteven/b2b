@@ -9,6 +9,7 @@ declare module 'axios' {
       successMsg?: string;
       errorMsg?: string;
       skipErrorNotify?: boolean;
+      skipAuthRefresh?: boolean;
     };
   }
 }
@@ -59,6 +60,7 @@ export default defineBoot(({ router, app }) => {
         originalRequest &&
         error.response?.status === 401 &&
         !originalRequest._retry &&
+        !originalRequest.meta?.skipAuthRefresh &&
         !originalRequest.url?.includes('/auth/login') &&
         !originalRequest.url?.includes('/auth/refresh')
       ) {

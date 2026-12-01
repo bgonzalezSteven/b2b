@@ -21,15 +21,15 @@ export default defineRouter(({ store }) => {
     history: createHistory(import.meta.env.QUASAR_VUE_ROUTER_BASE),
   });
 
-  let isInitialAuthCheckDone = false;
+  let initialAuthCheckPromise: Promise<boolean> | null = null;
 
   Router.beforeEach(async (to) => {
     const authStore = useAuthStore(store);
 
-    if (!isInitialAuthCheckDone) {
-      await authStore.checkAuth();
-      isInitialAuthCheckDone = true;
+    if (!initialAuthCheckPromise) {
+      initialAuthCheckPromise = authStore.checkAuth();
     }
+    await initialAuthCheckPromise;
 
     const requiresAuth = Boolean(to.meta.requiresAuth);
     const requiresGuest = Boolean(to.meta.requiresGuest);

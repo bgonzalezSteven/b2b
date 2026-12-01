@@ -38,12 +38,16 @@ describe('AuthService', () => {
     password: passwordHash,
     refreshToken: refreshHash,
     isSuperAdmin: false,
-    isActived: true,
+    isActive: true,
     roleId: 'role_admin_restaurant',
     tenantId: 'tenant-1',
     role: {
       id: 'role_admin_restaurant',
       name: 'adminRestaurant',
+      rolePermissions: [
+        { permission: { code: 'users:read' } },
+        { permission: { code: 'users:manage' } },
+      ],
     },
     tenant: {
       id: 'tenant-1',
@@ -85,7 +89,7 @@ describe('AuthService', () => {
     expect(service).toBeDefined();
   });
 
-  it('returns sanitized user without password or refreshToken on login', async () => {
+  it('returns sanitized user with flattened permissions on login', async () => {
     prismaMock.user.findUnique.mockResolvedValue(buildUser());
     jwtServiceMock.signAsync
       .mockResolvedValueOnce('access-token')
@@ -103,7 +107,11 @@ describe('AuthService', () => {
     });
     expect(result.user).not.toHaveProperty('password');
     expect(result.user).not.toHaveProperty('refreshToken');
-    expect(result.user.role.name).toBe('adminRestaurant');
+    expect(result.user.role).toEqual({
+      id: 'role_admin_restaurant',
+      name: 'adminRestaurant',
+    });
+    expect(result.user.permissions).toEqual(['users:read', 'users:manage']);
     expect(jwtServiceMock.signAsync).toHaveBeenCalledWith(
       expect.objectContaining({
         sub: 'user-1',
@@ -141,7 +149,7 @@ describe('AuthService', () => {
 
   it('rejects refreshToken when user is inactive', async () => {
     prismaMock.user.findUnique.mockResolvedValue(
-      buildUser({ isActived: false }),
+      buildUser({ isActive: false }),
     );
 
     await expect(

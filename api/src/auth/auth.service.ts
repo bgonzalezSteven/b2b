@@ -20,13 +20,22 @@ const AUTH_USER_SELECT = {
   password: true,
   refreshToken: true,
   isSuperAdmin: true,
-  isActived: true,
+  isActive: true,
   roleId: true,
   tenantId: true,
   role: {
     select: {
       id: true,
       name: true,
+      rolePermissions: {
+        select: {
+          permission: {
+            select: {
+              code: true,
+            },
+          },
+        },
+      },
     },
   },
   tenant: {
@@ -55,12 +64,17 @@ type SelectedAuthUser = {
   password: string;
   refreshToken: string | null;
   isSuperAdmin: boolean;
-  isActived: boolean;
+  isActive: boolean;
   roleId: string;
   tenantId: string | null;
   role: {
     id: string;
     name: string;
+    rolePermissions: Array<{
+      permission: {
+        code: string;
+      };
+    }>;
   };
   tenant: AuthUserResponse['tenant'];
 };
@@ -79,10 +93,14 @@ export class AuthService {
       name: user.name,
       email: user.email,
       isSuperAdmin: user.isSuperAdmin,
-      isActived: user.isActived,
+      isActive: user.isActive,
       roleId: user.roleId,
       tenantId: user.tenantId,
-      role: user.role,
+      role: {
+        id: user.role.id,
+        name: user.role.name,
+      },
+      permissions: user.role.rolePermissions.map((rp) => rp.permission.code),
       tenant: user.tenant,
     };
   }
@@ -117,7 +135,7 @@ export class AuthService {
       select: AUTH_USER_SELECT,
     });
 
-    if (!user || !user.isActived) {
+    if (!user || !user.isActive) {
       throw new UnauthorizedException('Usuario no encontrado o inactivo');
     }
 
@@ -134,7 +152,7 @@ export class AuthService {
       select: AUTH_USER_SELECT,
     });
 
-    if (!user || !user.isActived) {
+    if (!user || !user.isActive) {
       throw new UnauthorizedException(
         'Credenciales inválidas o cuenta inactiva',
       );
@@ -180,7 +198,7 @@ export class AuthService {
       select: AUTH_USER_SELECT,
     });
 
-    if (!user || !user.isActived || !user.refreshToken) {
+    if (!user || !user.isActive || !user.refreshToken) {
       throw new UnauthorizedException('Acceso denegado');
     }
 

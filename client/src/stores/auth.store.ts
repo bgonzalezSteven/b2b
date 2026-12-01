@@ -11,11 +11,17 @@ export const useAuthStore = defineStore('auth', () => {
   const isAuthenticated = computed(() => !!user.value);
   const isSuperAdmin = computed(() => Boolean(user.value?.isSuperAdmin));
   const userRole = computed(() => user.value?.role?.name ?? null);
+  const permissions = computed(() => user.value?.permissions ?? []);
   const tenant = computed(() => user.value?.tenant ?? null);
 
   function hasFeature(feature: MembershipFeature): boolean {
     if (isSuperAdmin.value) return true;
     return Boolean(user.value?.tenant?.membership?.[feature]);
+  }
+
+  function can(permission: string): boolean {
+    if (isSuperAdmin.value) return true;
+    return permissions.value.includes(permission);
   }
 
   async function login(credentials: LoginDto): Promise<boolean> {
@@ -53,8 +59,10 @@ export const useAuthStore = defineStore('auth', () => {
     isAuthenticated,
     isSuperAdmin,
     userRole,
+    permissions,
     tenant,
     hasFeature,
+    can,
     login,
     checkAuth,
     logout,

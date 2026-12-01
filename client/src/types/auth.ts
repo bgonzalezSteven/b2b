@@ -31,10 +31,11 @@ export interface UserData {
   name: string;
   email: string;
   isSuperAdmin: boolean;
-  isActived: boolean;
+  isActive: boolean;
   roleId: string;
   tenantId: string | null;
   role: UserRole;
+  permissions: string[];
   tenant: UserTenant | null;
 }
 

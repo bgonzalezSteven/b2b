@@ -27,6 +27,7 @@ export const AuthService = {
     const response = await api.get<UserData>('/auth/me', {
       meta: {
         skipErrorNotify: true,
+        skipAuthRefresh: true,
       },
     });
     return response.data;
