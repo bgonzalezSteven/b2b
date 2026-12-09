@@ -22,7 +22,7 @@
                   </div>
                   <vs-avatar shape="circle" size="100">
                     <img
-                      src="https://cdn-icons-png.flaticon.com/512/5654/5654627.png"
+                      src="src/assets/logo.png"
                       alt=""
                       style="width: 90%; height: 90%; object-fit: cover"
                     />
@@ -40,18 +40,21 @@
       </q-toolbar>
     </q-header>
 
-    <q-drawer show-if-above v-model="leftDrawerOpen" side="left" behavior="mobile" bordered>
+    <q-drawer
+      show-if-above
+      v-model="leftDrawerOpen"
+      side="left"
+      :behavior="isMobile ? 'mobile' : 'desktop'"
+      bordered
+    >
       <q-list class="q-pa-sm">
-        <q-item-label header class="text-weight-bold text-uppercase text-grey-7">
-          Navegación
-        </q-item-label>
+        <q-item-label header class="text-weight-bold text-grey-7"> Menu </q-item-label>
 
-        <q-item clickable v-ripple to="/" rounded class="q-my-xs">
-          <q-item-section avatar>
-            <q-icon name="dashboard" color="primary" />
-          </q-item-section>
-          <q-item-section class="text-weight-medium"> Dashboard </q-item-section>
-        </q-item>
+        <SidebarMenuItem
+          v-for="item in visibleMenuItems"
+          :key="item.to ?? item.label"
+          :item="item"
+        />
       </q-list>
     </q-drawer>
 
@@ -62,11 +65,20 @@
 </template>
 
 <script setup lang="ts">
+import SidebarMenuItem from '@/components/layout/SidebarMenuItem.vue';
+import { menuItems, filterMenuItems } from '@/config/menu';
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth.store';
 import { useQuasar } from 'quasar';
 
+const visibleMenuItems = computed(() => {
+  return filterMenuItems(menuItems, {
+    isSuperAdmin: authStore.isSuperAdmin,
+    can: authStore.can,
+    hasFeature: authStore.hasFeature,
+  });
+});
 const $q = useQuasar();
 const isMobile = computed(() => $q.platform.is.mobile);
 const authStore = useAuthStore();

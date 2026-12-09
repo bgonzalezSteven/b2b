@@ -10,11 +10,7 @@ meta:
       flat
       bordered
       class="q-pa-lg shadow-2"
-      :style="
-        isMobile
-          ? 'width: 370px; max-width: 80%; border-radius: 1rem'
-          : 'width: 500px; max-width: 90%; border-radius: 1rem'
-      "
+      style="width: 100%; max-width: 400px; border-radius: 1rem"
     >
       <q-card-section class="text-center q-pb-none">
         <div class="text-h5 text-weight-bold text-primary">Bienvenido</div>
@@ -51,11 +47,6 @@ import { useRoute, useRouter } from 'vue-router';
 import { useVuelidate } from '@vuelidate/core';
 import { email, helpers, required } from '@vuelidate/validators';
 import { useAuthStore } from '@/stores/auth.store';
-
-import { useQuasar } from 'quasar';
-
-const $q = useQuasar();
-const isMobile = computed(() => $q.platform.is.mobile);
 
 const router = useRouter();
 const route = useRoute();
