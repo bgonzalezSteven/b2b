@@ -5,11 +5,13 @@
       <q-toolbar>
         <q-btn flat dense round icon="menu" aria-label="Menu" @click="toggleLeftDrawer" />
 
-        <q-toolbar-title class="text-weight-bold"> Plataforma B2B </q-toolbar-title>
+        <q-toolbar-title :class="isMobile ? 'text-caption text-bold' : 'text-weight-bold'">
+          Plataforma B2B
+        </q-toolbar-title>
 
         <div class="row items-center q-gutter-sm">
           <vs-tooltip type="shadow" interactivity>
-            <vs-avatar>
+            <vs-avatar :size="isMobile ? '30' : '40'">
               <q-icon name="account_circle" />
             </vs-avatar>
             <template #content>
@@ -60,10 +62,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth.store';
+import { useQuasar } from 'quasar';
 
+const $q = useQuasar();
+const isMobile = computed(() => $q.platform.is.mobile);
 const authStore = useAuthStore();
 const router = useRouter();
 const leftDrawerOpen = ref(false);
