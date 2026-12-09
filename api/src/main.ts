@@ -10,7 +10,7 @@ async function bootstrap() {
   app.use(cookieParser()); //Para poder leer las cookies que se envian desde el cliente
   app.enableCors({
     //Habilitamos el CORS para poder recibir peticiones desde el cliente
-    origin: process.env.CLIENT_URL,
+    origin: [process.env.CLIENT_URL, 'http://localhost:9000'],
     credentials: true, //Validacion de credenciales de las cookies
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS', 'HEAD'],
   });

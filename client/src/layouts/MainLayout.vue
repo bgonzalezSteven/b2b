@@ -1,6 +1,6 @@
 <!-- Layout privado principal de la plataforma B2B -->
 <template>
-  <q-layout view="lHh Lpr lFf">
+  <q-layout view="hhh lpR lff">
     <q-header elevated class="bg-primary text-white">
       <q-toolbar>
         <q-btn flat dense round icon="menu" aria-label="Menu" @click="toggleLeftDrawer" />
@@ -8,16 +8,37 @@
         <q-toolbar-title class="text-weight-bold"> Plataforma B2B </q-toolbar-title>
 
         <div class="row items-center q-gutter-sm">
-          <div v-if="authStore.user" class="text-caption text-right gt-xs">
-            <div class="text-weight-medium">{{ authStore.user.name }}</div>
-            <div class="text-grey-3">{{ authStore.userRole }}</div>
-          </div>
-          <vs-button color="danger" @click="handleLogout">Cerrar sesión</vs-button>
+          <vs-tooltip type="shadow" interactivity>
+            <vs-avatar>
+              <q-icon name="account_circle" />
+            </vs-avatar>
+            <template #content>
+              <div class="content-tooltip">
+                <div class="body">
+                  <div class="text-bold q-pa-md">
+                    {{ authStore.user?.name }}
+                  </div>
+                  <vs-avatar shape="circle" size="100">
+                    <img
+                      src="https://cdn-icons-png.flaticon.com/512/5654/5654627.png"
+                      alt=""
+                      style="width: 90%; height: 90%; object-fit: cover"
+                    />
+                  </vs-avatar>
+                </div>
+                <footer class="q-pt-md text-center row justify-center">
+                  <vs-button color="danger" @click="handleLogout"
+                    ><q-icon name="logout"
+                  /></vs-button>
+                </footer>
+              </div>
+            </template>
+          </vs-tooltip>
         </div>
       </q-toolbar>
     </q-header>
 
-    <q-drawer v-model="leftDrawerOpen" show-if-above bordered class="bg-grey-1">
+    <q-drawer show-if-above v-model="leftDrawerOpen" side="left" behavior="mobile" bordered>
       <q-list class="q-pa-sm">
         <q-item-label header class="text-weight-bold text-uppercase text-grey-7">
           Navegación

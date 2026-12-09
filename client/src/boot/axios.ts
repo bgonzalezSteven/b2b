@@ -19,7 +19,7 @@ interface RetryableRequestConfig extends InternalAxiosRequestConfig {
 }
 
 const api: AxiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:3000',
+  baseURL: import.meta.env.VITE_API_URL || 'http://192.168.1.37:3000',
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
