@@ -8,10 +8,16 @@ async function bootstrap() {
 
   app.use(helmet()); //Evitamos los envios constantes de cabeceras HTTP que puedan comprometer la seguridad de la aplicacion
   app.use(cookieParser()); //Para poder leer las cookies que se envian desde el cliente
+  const configuredOrigins = (process.env.CLIENT_URL ?? '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
   app.enableCors({
-    //Habilitamos el CORS para poder recibir peticiones desde el cliente
-    origin: [process.env.CLIENT_URL, 'http://localhost:9000'],
-    credentials: true, //Validacion de credenciales de las cookies
+    origin: Array.from(
+      new Set([...configuredOrigins, 'http://localhost:9000']),
+    ),
+    credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS', 'HEAD'],
   });
   //Validamos los datos que se envian desde el cliente, pasandolos por los DTO

@@ -52,6 +52,13 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
+    '/memberships': RouteRecordInfo<
+      '/memberships',
+      '/memberships',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
   }
 
   /**
@@ -84,6 +91,14 @@ declare module 'vue-router/auto-routes' {
     'src/pages/ErrorNotFound.vue': {
       routes:
         | '/ErrorNotFound'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/memberships.vue': {
+      routes:
+        | '/memberships'
       views:
         | never
       pathParamNames:

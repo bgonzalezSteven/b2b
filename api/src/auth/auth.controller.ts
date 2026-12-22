@@ -26,10 +26,11 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   private get cookieOptions(): CookieOptions {
+    const isProduction = process.env.NODE_ENV === 'production';
     return {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
+      secure: isProduction,
+      sameSite: isProduction ? 'strict' : 'lax',
       path: '/',
     };
   }

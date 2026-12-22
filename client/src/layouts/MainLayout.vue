@@ -72,6 +72,12 @@ import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth.store';
 import { useQuasar } from 'quasar';
 
+const $q = useQuasar();
+const isMobile = computed(() => $q.platform.is.mobile);
+const authStore = useAuthStore();
+const router = useRouter();
+const leftDrawerOpen = ref(false);
+
 const visibleMenuItems = computed(() => {
   return filterMenuItems(menuItems, {
     isSuperAdmin: authStore.isSuperAdmin,
@@ -79,11 +85,6 @@ const visibleMenuItems = computed(() => {
     hasFeature: authStore.hasFeature,
   });
 });
-const $q = useQuasar();
-const isMobile = computed(() => $q.platform.is.mobile);
-const authStore = useAuthStore();
-const router = useRouter();
-const leftDrawerOpen = ref(false);
 
 const toggleLeftDrawer = () => {
   leftDrawerOpen.value = !leftDrawerOpen.value;
