@@ -4,7 +4,7 @@
     persistent
     @update:model-value="emit('update:modelValue', $event)"
   >
-    <q-card style="width: 100%; max-width: 520px; border-radius: 1rem">
+    <q-card style="width: 100%; max-width: 560px; border-radius: 1rem">
       <q-card-section class="row items-center justify-between q-pb-sm">
         <div class="text-h6 text-weight-bold text-primary">
           {{ isEditing ? 'Editar membresía' : 'Nueva membresía' }}
@@ -15,7 +15,7 @@
       <q-separator />
 
       <form @submit.prevent="handleSubmit">
-        <q-card-section class="q-gutter-md">
+        <q-card-section class="q-gutter-xs">
           <q-input
             v-model="form.name"
             outlined
@@ -36,8 +36,8 @@
             :error-message="String(v$.description.$errors[0]?.$message ?? '')"
           />
 
-          <div class="row q-col-gutter-md">
-            <div class="col-12 col-sm-6">
+          <div class="row">
+            <div class="col-12 col-sm-6 q-pr-sm">
               <q-input
                 v-model.number="form.price"
                 outlined
