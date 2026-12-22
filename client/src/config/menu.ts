@@ -30,14 +30,14 @@ export const menuItems: MenuItem[] = [
   {
     label: 'Membresías',
     icon: 'card_membership',
-    to: '/memberships',
+    to: '/admin/memberships',
     permission: 'memberships:manage',
     scope: 'PLATFORM',
   },
   {
     label: 'Bares',
     icon: 'local_bar',
-    to: '/tenants',
+    to: '/admin/tenants',
     permission: 'tenants:read',
     scope: 'PLATFORM',
   },

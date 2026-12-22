@@ -38,6 +38,20 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
+    '/admin/memberships/': RouteRecordInfo<
+      '/admin/memberships/',
+      '/admin/memberships',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '/admin/tenants/': RouteRecordInfo<
+      '/admin/tenants/',
+      '/admin/tenants',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
     '/auth/login': RouteRecordInfo<
       '/auth/login',
       '/auth/login',
@@ -48,13 +62,6 @@ declare module 'vue-router/auto-routes' {
     '/ErrorNotFound': RouteRecordInfo<
       '/ErrorNotFound',
       '/ErrorNotFound',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
-    '/memberships': RouteRecordInfo<
-      '/memberships',
-      '/memberships',
       Record<never, never>,
       Record<never, never>,
       | never
@@ -80,6 +87,22 @@ declare module 'vue-router/auto-routes' {
       pathParamNames:
         | never
     }
+    'src/pages/admin/memberships/index.vue': {
+      routes:
+        | '/admin/memberships/'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/admin/tenants/index.vue': {
+      routes:
+        | '/admin/tenants/'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
     'src/pages/auth/login.vue': {
       routes:
         | '/auth/login'
@@ -91,14 +114,6 @@ declare module 'vue-router/auto-routes' {
     'src/pages/ErrorNotFound.vue': {
       routes:
         | '/ErrorNotFound'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/memberships.vue': {
-      routes:
-        | '/memberships'
       views:
         | never
       pathParamNames:
